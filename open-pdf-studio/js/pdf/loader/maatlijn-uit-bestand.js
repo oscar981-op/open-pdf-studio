@@ -197,6 +197,7 @@ function overgenomenOpmaak(extra) {
 
 const mapMdHead = (h) => {
   switch (h) {
+    case 'None': return 'none';
     case 'OpenArrow': return 'open';
     case 'ClosedArrow': return 'closed';
     case 'Diamond': return 'diamond';
@@ -242,7 +243,9 @@ export function maatlijnUitBestand({ annot, extra = {}, convertPoint }) {
     if (extraColors.measureFraction) mdProps.measureFraction = extraColors.measureFraction;
   }
   // Read line endings from PDF LE array
-  const mdLe = annot.lineEndings || [];
+  // PDF.js synthesizes [None, None] when /LE is absent. Preserve the legacy
+  // dimension defaults only for absence, not for explicit /None endings.
+  const mdLe = extraColors.lijn ? (extraColors.lijn.le || []) : (annot.lineEndings || []);
   if (mdLe.length >= 2) {
     mdProps.startHead = mapMdHead(mdLe[0]);
     mdProps.endHead = mapMdHead(mdLe[1]);
@@ -250,6 +253,12 @@ export function maatlijnUitBestand({ annot, extra = {}, convertPoint }) {
     mdProps.startHead = 'openCircle';
     mdProps.endHead = 'openCircle';
   }
+  // Honor the exact circle identity only while it still agrees with /LE.
+  // An external editor can change /LE and leave our metadata untouched.
+  const exactHeads = typeof extraColors.opsLineHeads === 'string'
+    ? extraColors.opsLineHeads.split(',').map(s => s.trim()) : [];
+  if (mdLe[0] === 'Circle' && exactHeads[0] === 'circle') mdProps.startHead = 'circle';
+  if (mdLe[1] === 'Circle' && exactHeads[1] === 'circle') mdProps.endHead = 'circle';
   Object.assign(mdProps, meetlijnKoppenUitBestand(extraColors, mdProps.lineWidth));
   if (extraColors.opsPrecision != null) mdProps.measurePrecision = extraColors.opsPrecision;
   // Uitdrukkelijk decimaal (OPS_DimDecimal): gaat voor de viewport en de

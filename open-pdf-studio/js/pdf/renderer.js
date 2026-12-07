@@ -124,8 +124,6 @@ export function _clearJSBitmapCache() {
 // (loadMupdf / isMupdfAvailable / getMupdfDocument / renderPageWithMupdf).
 // They were never wired up — pages render through the PDFium worker pool,
 // with PDF.js where there is no backend. The unused helpers have been removed.
-// `mupdf-renderer.js` is still imported once below for `closeDocument()`
-// cleanup (no-op when the runtime never loaded the WASM module).
 
 // Overlay van de enkele pagina op paginamaat, met begrensde backing store
 // (#1247, overlay-canvas-size.js). Zet altijd opnieuw op maat: de aanroeper
@@ -303,6 +301,7 @@ async function _renderPageImpl(pageNum, onPageResize) {
   const doc = state.documents[state.activeDocumentIndex];
   if (!doc || !doc.pdfDoc) return;
   const pdfDoc = doc.pdfDoc;
+  const annotationLoadId = doc._annotationLoadId;
 
   // Validate page number against THIS document's page count
   if (!Number.isInteger(pageNum) || pageNum < 1 || pageNum > pdfDoc.numPages) return;
@@ -312,9 +311,15 @@ async function _renderPageImpl(pageNum, onPageResize) {
   // below. Prevents the rapid-zoom out-of-order race.
   const _renderGen = ++_foregroundRenderGen;
   const _isStaleGen = () => _renderGen !== _foregroundRenderGen;
+  // Structural edits destroy the PDF.js proxy while keeping the same tab.
+  // Cancellation happens before replacement, so also compare the load id.
+  const isStale = () => _isStaleDoc(doc) || doc.pdfDoc !== pdfDoc
+    || doc._annotationLoadId !== annotationLoadId || _isStaleGen();
 
-  const page = await pdfDoc.getPage(pageNum);
-  if (_isStaleDoc(doc)) return; // user switched tabs while we awaited PDF.js page
+  let page;
+  try { page = await pdfDoc.getPage(pageNum); }
+  catch (error) { if (isStale()) return; throw error; }
+  if (isStale()) return; // user switched tabs while we awaited PDF.js page
   const extraRotation = getPageRotation(pageNum);
   if (doc.pendingInitialZoom != null && !(heeftRustRenderer() && doc.filePath)) {
     applyInitialPageScale(doc, page);
@@ -410,7 +415,7 @@ async function _renderPageImpl(pageNum, onPageResize) {
       if (_useRaster) {
         const { initViewport, setPage, wireEvents, viewport: pdfVP } =
           await import('./pdf-viewport.js');
-        if (_isStaleDoc(doc)) { resumeThumbnails(); return; }
+        if (isStale()) { resumeThumbnails(); return; }
 
         // Init viewport on the main PDF canvas if not already running.
         initViewport(pdfCanvas, () => redrawAnnotations(true), tekenTekstBewerkingenOpPagina);
@@ -511,9 +516,9 @@ async function _renderPageImpl(pageNum, onPageResize) {
         _vpMod.viewport.currentBitmap = null;
       }
 
-      if (_isStaleGen() || _isStaleDoc(doc)) return;
+      if (isStale()) return;
       if (!await tekenPaginaMetPdfJs(page, beeldViewport, pdfCanvas, onPageResize)) return;
-      if (_isStaleDoc(doc)) return;
+      if (isStale()) return;
       state.renderEngine = 'Raster (PDF.js)';
       // De pagina staat er. Wat hierna komt (tekst-, link- en formulierlaag,
       // annotaties) kan in de webversie een minuut duren omdat PDF.js daar
@@ -579,21 +584,21 @@ async function _renderPageImpl(pageNum, onPageResize) {
   if (!_skipBitmapRender || _textLayerStale) {
     try {
       await createSinglePageTextLayer(page, lagenViewport);
-      if (_isStaleDoc(doc)) return;
+      if (isStale()) return;
     } catch (e) {
       console.warn('Failed to create text layer:', e);
     }
 
     try {
       await createSinglePageLinkLayer(page, lagenViewport);
-      if (_isStaleDoc(doc)) return;
+      if (isStale()) return;
     } catch (e) {
       console.warn('Failed to create link layer:', e);
     }
 
     try {
       await createSinglePageFormLayer(page, lagenViewport);
-      if (_isStaleDoc(doc)) return;
+      if (isStale()) return;
     } catch (e) {
       console.warn('Failed to create form layer:', e);
     }
@@ -630,8 +635,9 @@ async function _renderPageImpl(pageNum, onPageResize) {
   // (evaluated BEFORE that block rebuilt the layer, so page changes pass).
   if (!_skipBitmapRender || _textLayerStale) {
     console.log(`[PERF] renderPage(${pageNum}) ensureAnnotations START: ${(performance.now() - _rp0).toFixed(0)}ms`);
-    await ensureAnnotationsForPage(pageNum);
-    if (_isStaleDoc(doc)) return;
+    if (isStale()) return;
+    await ensureAnnotationsForPage(pageNum, doc);
+    if (isStale()) return;
     console.log(`[PERF] renderPage(${pageNum}) ensureAnnotations DONE: ${(performance.now() - _rp0).toFixed(0)}ms`);
     if (state.preferences.snapToPdfContent) {
       prefetchPdfVectorGeometry(pageNum);
@@ -641,7 +647,7 @@ async function _renderPageImpl(pageNum, onPageResize) {
   // Final stale-doc check before mutating shared canvas — without this, an
   // earlier renderPage() that finished after a tab switch would resize and
   // overwrite the annotation canvas of the now-active document.
-  if (_isStaleDoc(doc)) return;
+  if (isStale()) return;
 
   // Overlay-canvassen op de maat van de ruimte waarin redrawAnnotations()
   // tekent: viewportmaat in CSS-px als de viewport de pagina bezit, anders
@@ -3220,7 +3226,6 @@ export async function tekenNaPaginaRotatie() {
 
 // Clear the PDF view when no document is open
 export function clearPdfView() {
-  import('./mupdf-renderer.js').then(m => m.closeDocument());
   const pdfCanvas = getPdfCanvas();
   const annotationCanvas = getAnnotationCanvas();
   if (!pdfCanvas || !annotationCanvas) return;

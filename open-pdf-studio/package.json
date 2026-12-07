@@ -1,6 +1,6 @@
 {
   "name": "open-pdf-studio",
-  "version": "2026.49.4",
+  "version": "2026.50.0",
   "description": "A free, open-source PDF annotation editor built with Tauri",
   "scripts": {
     "prepare:native-runtime": "node scripts/native-runtime.mjs",
@@ -15,6 +15,8 @@
     "verify:hosted-bundle": "node scripts/controleer-webbundel.mjs",
     "test:hosted-csp": "node scripts/test-gehost-csp.mjs",
     "verify:hosted-popups": "node scripts/verify-gast-popups.mjs",
+    "build:panel": "vite build --config vite.panel.config.js",
+    "test:panel": "node web-unit/panel-e2e.mjs",
     "build:web-unit": "vite build --config vite.web-unit.config.js",
     "dev:web-unit": "vite --config vite.web-unit.config.js --port 3079 --strictPort",
     "preview": "vite preview",

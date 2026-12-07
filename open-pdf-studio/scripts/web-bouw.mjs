@@ -13,17 +13,18 @@ import path from 'node:path';
 export const WEB_BOUW_VAR = 'OPDS_WEB_BUILD';
 
 /** Pakketten die alleen in Tauri werken en nooit in een webbundel horen. */
-export const DESKTOP_PAKKETTEN = ['@crabnebula/tauri-plugin-drag'];
+export const DESKTOP_PAKKETTEN = ['@crabnebula/tauri-plugin-drag', 'mupdf'];
 
 /**
  * Tekens waaraan code van die pakketten in een bundel te herkennen is: de
  * pakketnaam (ook in THIRD-PARTY-NOTICES.txt) en het Tauri-commando dat de
  * sleepplugin aanroept (blijft over na minificatie).
  */
-export const DESKTOP_KENMERKEN = ['tauri-plugin-drag', 'plugin:drag|'];
+export const DESKTOP_KENMERKEN = ['tauri-plugin-drag', 'plugin:drag|', 'mupdf-wasm', 'mupdf 1.'];
 
 /** Desktopmodule (relatief aan de app) → webvervanger. */
 export const WEB_VERVANGERS = {
+  'js/pdf/redaction/image-codec.js': 'js/pdf/redaction/image-codec.web.js',
   'js/core/desktop-drag-plugin.js': 'js/core/desktop-drag-plugin.web.js',
 };
 

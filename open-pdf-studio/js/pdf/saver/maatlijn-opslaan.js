@@ -65,6 +65,7 @@ export function maatlijnAnnotatie({ ann, annRaw = ann, doc, preferences, scaleSo
   const draaiing = (Number(paginaRotatie) || 0) * Math.PI / 180;
   const mapDimHead = (h) => {
     switch (h) {
+      case 'none': return 'None';
       case 'open': return 'OpenArrow';
       case 'closed': return 'ClosedArrow';
       case 'diamond': return 'Diamond';
@@ -140,6 +141,11 @@ export function maatlijnAnnotatie({ ann, annRaw = ann, doc, preferences, scaleSo
     F: computeAnnotFlags(ann)
   };
 
+  // /Circle cannot distinguish the centered open-circle default from the
+  // user's circle style. Keep that identity while preserving legacy files.
+  if (ann.startHead === 'circle' || ann.endHead === 'circle') {
+    mdDict.OPS_LineHeads = pdfTextString(`${ann.startHead || 'openCircle'},${ann.endHead || 'openCircle'}`);
+  }
   // Save custom properties for exact round-trip
   if (ann.headSize && ann.headSize !== 12) mdDict.OPS_HeadSize = ann.headSize;
   if (ann.measurePrecision != null && ann.measurePrecision !== 2) mdDict.OPS_Precision = ann.measurePrecision;

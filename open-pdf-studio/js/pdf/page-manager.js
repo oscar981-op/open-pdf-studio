@@ -49,45 +49,42 @@ export function getPageClipboard() {
  * Extracts the page as a standalone single-page PDF.
  */
 export async function copyPage(pageNum) {
-  if (!getActiveDocument()?.pdfDoc) return;
-
-  const cacheKey = getCacheKey();
-  const currentBytes = getCachedPdfBytes(cacheKey);
-  if (!currentBytes) return;
-
-  const srcDoc = await PDFDocument.load(currentBytes, { ignoreEncryption: true });
-  const newDoc = await PDFDocument.create();
-  const [copiedPage] = await newDoc.copyPages(srcDoc, [pageNum - 1]);
-  newDoc.addPage(copiedPage);
-
-  pageClipboard = {
-    bytes: new Uint8Array(await newDoc.save()),
-    cut: false,
-    sourcePageNum: pageNum,
-  };
+  return copyPages([pageNum]);
 }
 
-/**
- * Copy multiple pages to the page clipboard.
- */
+let pageCopySequence = 0;
+
+/** Copy the current edits, not just the last saved bytes, into the clipboard. */
 export async function copyPages(pageNumbers) {
-  if (!getActiveDocument()?.pdfDoc || !pageNumbers || pageNumbers.length === 0) return;
-
+  const sequence = ++pageCopySequence;
+  const doc = getActiveDocument();
+  const sourcePdf = doc?.pdfDoc;
+  if (!sourcePdf || !Array.isArray(pageNumbers) || !pageNumbers.length) return false;
+  const selected = [...pageNumbers];
+  if (selected.some(p => !Number.isInteger(p) || p < 1 || p > sourcePdf.numPages)) return false;
   const cacheKey = getCacheKey();
-  const currentBytes = getCachedPdfBytes(cacheKey);
-  if (!currentBytes) return;
+  const originalBytes = getCachedPdfBytes(cacheKey);
+  if (!originalBytes) return false;
+  const current = () => sequence === pageCopySequence && getActiveDocument() === doc
+    && doc.pdfDoc === sourcePdf && getCachedPdfBytes(cacheKey) === originalBytes;
 
-  const srcDoc = await PDFDocument.load(currentBytes, { ignoreEncryption: true });
+  // The saver snapshot includes added, edited and deleted annotations and
+  // form values, without writing a file or marking the source as saved.
+  const { bouwMomentopname } = await import('./saver.js');
+  if (!current()) return false;
+  const bytes = await bouwMomentopname(doc);
+  if (!current()) return false;
+  const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const newDoc = await PDFDocument.create();
-  const indices = pageNumbers.map(p => p - 1);
-  const copiedPages = await newDoc.copyPages(srcDoc, indices);
+  const copiedPages = await newDoc.copyPages(srcDoc, selected.map(p => p - 1));
   for (const page of copiedPages) newDoc.addPage(page);
-
-  pageClipboard = {
-    bytes: new Uint8Array(await newDoc.save()),
-    cut: false,
-    sourcePageNum: pageNumbers[0],
-  };
+  const { voegLagenSamen } = await import('./cad-import-logica.js');
+  const pdfLib = await import('pdf-lib');
+  voegLagenSamen(newDoc, copiedPages, pdfLib, srcDoc, '');
+  const clipboardBytes = new Uint8Array(await newDoc.save());
+  if (!current()) return false;
+  pageClipboard = { bytes: clipboardBytes, cut: false, sourcePageNum: selected[0] };
+  return true;
 }
 
 /**
@@ -98,8 +95,8 @@ export async function cutPage(pageNum) {
   if (!activeDoc?.pdfDoc) return;
   if (activeDoc.pdfDoc.numPages <= 1) return;
 
-  await copyPage(pageNum);
-  if (pageClipboard) {
+  const copied = await copyPage(pageNum);
+  if (copied && getActiveDocument() === activeDoc) {
     pageClipboard.cut = true;
     await deletePages([pageNum]);
   }
@@ -113,8 +110,8 @@ export async function cutPages(pageNumbers) {
   if (!activeDoc?.pdfDoc || !pageNumbers || pageNumbers.length === 0) return;
   if (activeDoc.pdfDoc.numPages <= pageNumbers.length) return;
 
-  await copyPages(pageNumbers);
-  if (pageClipboard) {
+  const copied = await copyPages(pageNumbers);
+  if (copied && getActiveDocument() === activeDoc) {
     pageClipboard.cut = true;
     await deletePages(pageNumbers);
   }
@@ -131,6 +128,10 @@ export async function pastePage(afterPageNum) {
   if (!currentBytes) return;
 
   const doc = getActiveDocument();
+  const sourcePdf = doc.pdfDoc;
+  const clipboard = pageClipboard;
+  const current = () => getActiveDocument() === doc && doc.pdfDoc === sourcePdf
+    && getCachedPdfBytes(cacheKey) === currentBytes;
   const oldAnnotations = doc.annotations.map(a => ({ ...a }));
   const oldRotations = { ...doc.pageRotations };
   const oldPage = doc.currentPage;
@@ -139,7 +140,7 @@ export async function pastePage(afterPageNum) {
   try {
     const destDoc = await PDFDocument.load(currentBytes, { ignoreEncryption: true });
     const oldNumPages = destDoc.getPageCount();
-    const srcDoc = await PDFDocument.load(pageClipboard.bytes, { ignoreEncryption: true });
+    const srcDoc = await PDFDocument.load(clipboard.bytes, { ignoreEncryption: true });
     const srcPageCount = srcDoc.getPageCount();
 
     const indices = [];
@@ -151,6 +152,8 @@ export async function pastePage(afterPageNum) {
       destDoc.insertPage(insertIdx + i, copiedPages[i]);
     }
     relinkCopiedPageZones(destDoc, copiedPages, doc);
+    const { voegLagenSamen } = await import('./cad-import-logica.js');
+    voegLagenSamen(destDoc, copiedPages, await import('pdf-lib'), srcDoc, '');
 
     // Build page mapping
     const pageMapping = {};
@@ -169,6 +172,7 @@ export async function pastePage(afterPageNum) {
 
     // Meetschalen van de ingevoegde pagina's komen uit die pagina's zelf (#400).
     const newViewports = viewportsVanPaginas(copiedPages, insertIdx + 1);
+    if (!current()) return;
     const inModel = await reloadFromBytes(newBytes, newAnnotations, newRotations, targetPage, { pageMapping, newViewports });
     recordPageStructure(currentBytes, oldAnnotations, oldRotations, oldPage, newBytes, inModel || newAnnotations, newRotations, targetPage);
   } finally {

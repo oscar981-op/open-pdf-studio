@@ -6,6 +6,9 @@ van deze ronde. Het ontwerp met de motormetingen staat in
 dit document toetst wat er gebouwd is aan issue #451 en houdt bij wat er nog
 openstaat.
 
+Voor de compacte iframe-variant en de herbruikbare hostkoppeling, zie
+[PDF paneel integreren](pdf-paneel-integratie.md).
+
 ## Kort
 
 De web-unit bestaat sinds #455 als apart bouwdoel (`npm run build:web-unit` →

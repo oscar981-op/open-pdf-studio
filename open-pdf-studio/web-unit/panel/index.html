@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Open PDF Studio · Ingebed tabblad</title><link rel="stylesheet" href="./panel.css"></head>
+<body><header><strong>Voorbeeld gastapplicatie</strong><span>Open PDF Studio · compact paneel</span></header>
+<nav role="tablist" aria-label="Project"><button id="overview-tab" role="tab" aria-selected="false" aria-controls="overview">Overzicht</button><button id="pdf-tab" role="tab" aria-selected="true" aria-controls="pdf">PDF</button></nav>
+<section id="overview" role="tabpanel" aria-labelledby="overview-tab" hidden><h1>Projectdocumenten</h1><p>Het PDF-tabblad bevat de zelfstandige PDF-component. De gastapplicatie levert de PDF en ontvangt de gewijzigde bytes.</p></section>
+<section id="pdf" role="tabpanel" aria-labelledby="pdf-tab"><div class="actions"><label>Open PDF <input id="file" type="file" accept="application/pdf,.pdf" disabled></label><label><input id="edit" type="checkbox" disabled> Opmerkingen en meten</label><button id="export" disabled>Download PDF</button><span id="status" role="status">Paneel laden…</span></div><div id="frame-host"></div></section>
+<script type="module" src="./panel.js"></script></body></html>

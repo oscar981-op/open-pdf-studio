@@ -64,6 +64,7 @@ async function opstelling(bytes, { bestanden = {}, gekozen = null, currentPage =
   globalThis.__pmTest = {
     impl: {
       getActiveDocument: () => doc,
+      bouwMomentopname: async () => cache.get(SLEUTEL),
       getCachedPdfBytes: (k) => cache.get(k),
       setCachedPdfBytes: (k, b) => { cache.set(k, b); },
       isTauri: () => true,
@@ -254,4 +255,41 @@ test("undo and redo of a structural edit never show the viewports of the other v
     }
     assert.ok(await wachtTot(() => zelfde(o.doc.pdfViewports, goed)), "de herlezing vult ze daarna goed in");
   }
+});
+
+test('copy uses current annotation snapshot and refuses late publication after tab switch (#1399)', async () => {
+  const o = await opstelling(await bytesVan(await docMet(DOEL)));
+  const edited = await docMet(DOEL);
+  const ctx = edited.context;
+  edited.getPages()[0].node.set(PDFName.of('Annots'), ctx.obj([
+    ctx.register(ctx.obj({ Type: 'Annot', Subtype: 'Text', Rect: [10, 10, 30, 30],
+      Contents: PDFString.of('unsaved edit') })),
+  ]));
+  const snapshot = await bytesVan(edited);
+  o.impl.bouwMomentopname = async doc => { assert.equal(doc, o.doc); return snapshot; };
+  assert.equal(await pm.copyPage(1), true);
+  const copied = await PDFDocument.load(pm.getPageClipboard().bytes);
+  assert.equal(copied.getPages()[0].node.Annots().size(), 1);
+  assert.equal((await PDFDocument.load(o.bytesNu())).getPages()[0].node.Annots(), undefined);
+  const clipboard = pm.getPageClipboard();
+  let release;
+  o.impl.bouwMomentopname = () => new Promise(resolve => { release = resolve; });
+  const pending = pm.copyPage(2);
+  assert.ok(await wachtTot(() => !!release));
+  o.impl.getActiveDocument = () => ({ ...o.doc, id: 'another-tab' });
+  release(snapshot);
+  assert.equal(await pending, false);
+  assert.equal(pm.getPageClipboard(), clipboard, 'late copy cannot replace the clipboard');
+});
+
+test('failed copy cannot cut using a previous clipboard (#1399)', async () => {
+  const o = await opstelling(await bytesVan(await docMet(DOEL)));
+  await pm.copyPage(1);
+  const clipboard = pm.getPageClipboard();
+  o.impl.bouwMomentopname = async () => { throw new Error('snapshot failed'); };
+  await assert.rejects(pm.cutPage(2), /snapshot failed/);
+  assert.equal(pm.getPageClipboard(), clipboard);
+  assert.equal(clipboard.cut, false);
+  assert.equal(o.undo.length, 0);
+  assert.equal(o.doc.pdfDoc.numPages, 4);
 });

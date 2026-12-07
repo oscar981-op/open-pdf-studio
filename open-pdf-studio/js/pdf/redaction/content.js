@@ -103,12 +103,13 @@ const cloneState = (g) => ({ ...g, ctm: g.ctm.slice() });
  * @param {object} start initial graphics state ({ctm, …})
  * @param {number} depth
  * @param {Set<string>} formStack refs of forms being processed (cycle guard)
- * @returns {Promise<{outputs: (Uint8Array|null)[], xobjects: Map<string, PDFRef>}>}
+ * @returns {Promise<{outputs: (Uint8Array|null)[], xobjects: Map<string, PDFRef>, removedXObjects: Set<string>}>}
  *   outputs[i] is null when stream i is unchanged.
  */
 export async function rewriteContent(env, streams, resources, start = {}, depth = 0, formStack = new Set()) {
   const { context, regions } = env;
   const xobjects = new Map(); // new resource name → ref
+  const replacedObjects = new Set();
   const out = streams.map(() => []); // chunks per stream
   const changed = streams.map(() => false);
   let gs = initialState(start);
@@ -535,6 +536,7 @@ export async function rewriteContent(env, streams, resources, start = {}, depth 
             }
             if (!res) { emit(si, raw(si, o)); break; }
             changed[si] = true; env.stats.images++; flagRemoval();
+            replacedObjects.add(x);
             if (res.drop) { emit(si, ''); break; }
             const name = newName('RdIm');
             xobjects.set(name, context.register(res.stream));
@@ -565,10 +567,11 @@ export async function rewriteContent(env, streams, resources, start = {}, depth 
               if (key === 'Length' || key === 'Filter' || key === 'DecodeParms' || key === 'DL') continue;
               entries[key] = v;
             }
-            if (r.xobjects.size) entries.Resources = withXObjects(context, childRes, r.xobjects);
+            if (r.xobjects.size || r.removedXObjects.size) entries.Resources = withXObjects(context, childRes, r.xobjects, r.removedXObjects);
             const copy = context.flateStream(r.outputs[0] || bytes, entries);
             const name = newName('RdFm');
             xobjects.set(name, context.register(copy));
+            replacedObjects.add(x);
             changed[si] = true; env.stats.forms++;
             if (env.formMcidsTouched) { flagRemoval(); env.formMcidsTouched = false; }
             emit(si, `${ser(new Name(name))} Do`);
@@ -630,7 +633,19 @@ export async function rewriteContent(env, streams, resources, start = {}, depth 
     if (!dirty) return null;
     return joinChunks(parts);
   });
-  return { outputs, xobjects };
+  const retainedNames = new Set();
+  for (let i = 0; replacedObjects.size && i < streams.length; i++) {
+    for (const op of lexContent(outputs[i] || streams[i])) {
+      if (op.op === 'Do') for (const arg of op.operands) if (arg instanceof Name) retainedNames.add(arg.v);
+    }
+  }
+  const removedXObjects = new Set();
+  if (xobjDict instanceof PDFDict) {
+    for (const [name, ref] of xobjDict.entries()) {
+      if (replacedObjects.has(resolve(context, ref)) && !retainedNames.has(name.decodeText())) removedXObjects.add(name.decodeText());
+    }
+  }
+  return { outputs, xobjects, removedXObjects };
 }
 
 function runLength(pts) {
@@ -701,11 +716,39 @@ function joinChunks(parts) {
 }
 
 /** Copy of a resources dict with extra /XObject entries. */
-export function withXObjects(context, resources, xobjects) {
+export function withXObjects(context, resources, xobjects, removed = new Set()) {
   const res = resources instanceof PDFDict ? resources.clone(context) : context.obj({});
   const old = get(context, res, 'XObject');
   const xd = old instanceof PDFDict ? old.clone(context) : context.obj({});
+  for (const name of removed) xd.delete(N(name));
   for (const [name, ref] of xobjects) xd.set(N(name), ref);
+  if (removed.size) {
+    // These content containers may inherit their caller's resources. Refuse
+    // pruning unless each one carries its own explicit resource dictionary.
+    const check = (obj) => {
+      const dict = obj instanceof PDFStream ? obj.dict : obj;
+      if (!(dict instanceof PDFDict) || !(get(context, dict, 'Resources') instanceof PDFDict)) {
+        fail('REDACTION_UNSUPPORTED_RESOURCE_INHERITANCE', 'resource pruning requires explicit resources in retained forms, Type3 fonts, patterns and soft masks');
+      }
+    };
+    for (const [, ref] of xd.entries()) {
+      const obj = resolve(context, ref);
+      if (obj instanceof PDFStream && nameOf(get(context, obj, 'Subtype')) === 'Form') check(obj);
+    }
+    for (const kind of ['Font', 'Pattern', 'ExtGState']) {
+      const entries = get(context, res, kind);
+      if (!(entries instanceof PDFDict)) continue;
+      for (const [, ref] of entries.entries()) {
+        const obj = resolve(context, ref);
+        if (kind === 'Font' && nameOf(get(context, obj, 'Subtype')) === 'Type3') check(obj);
+        if (kind === 'Pattern' && numOf(get(context, obj, 'PatternType')) === 1) check(obj);
+        if (kind === 'ExtGState') {
+          const mask = get(context, obj, 'SMask');
+          if (mask instanceof PDFDict) check(get(context, mask, 'G'));
+        }
+      }
+    }
+  }
   res.set(N('XObject'), xd);
   return res;
 }

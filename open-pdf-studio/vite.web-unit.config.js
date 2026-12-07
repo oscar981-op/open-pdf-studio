@@ -25,6 +25,7 @@ export default defineConfig({
   // De unit heeft geen publieke map; alles wat hij nodig heeft komt uit de
   // module-graph (worker, wasm, taalbestanden).
   publicDir: false,
+  base: './',
   // Dezelfde PDF.js-worker-backports als de app (#839, #878, #638), op de moderne
   // build die de unit importeert; web-unit/src/viewer.js laadt hem via de
   // virtuele module, zodat dev en build nooit de ongepatchte worker krijgen.
@@ -56,7 +57,10 @@ export default defineConfig({
       // export over (#451).
       preserveEntrySignatures: 'exports-only',
       input: {
+        'panel-client': resolve(import.meta.dirname, 'web-unit/src/panel-client.js'),
         'open-pdf-studio': resolve(__dirname, 'web-unit/src/index.js'),
+        frame: resolve(__dirname, 'web-unit/frame/index.html'),
+        panel: resolve(__dirname, 'web-unit/panel/index.html'),
         demo: resolve(__dirname, 'web-unit/demo/index.html'),
         voorbeeld: resolve(__dirname, 'web-unit/voorbeeld/index.html'),
       },

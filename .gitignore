@@ -4,6 +4,7 @@ node_modules/
 # Build output
 dist/
 dist-web-unit/
+dist-panel/
 open-pdf-studio/dist-webbundel/
 out/
 

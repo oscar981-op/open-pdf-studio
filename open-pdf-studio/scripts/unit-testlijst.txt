@@ -327,6 +327,7 @@ js/annotations/stramien-koppeling.test.mjs
 js/annotations/stramien-koppeling-opslag.test.mjs
 js/annotations/stramien-koppeling-mcp.test.mjs
 web-unit/src/api.test.mjs
+web-unit/src/iframe-brug.test.mjs
 web-unit/src/meten.test.mjs
 web-unit/src/opslaan.test.mjs
 web-unit/src/inbedden.test.mjs
@@ -623,6 +624,8 @@ js/pdf/spatial-zone-relink.test.mjs
 js/pdf/hidden-information.test.mjs
 js/pdf/hidden-information-private.test.mjs
 js/pdf/redaction/redaction.test.mjs
+js/pdf/redaction/resources.test.mjs
+js/pdf/redaction/web-codec.test.mjs
 js/pdf/redaction/marks.test.mjs
 js/pdf/redaction/redaction-rondgang.test.mjs
 js/pdf/print-preflight.test.mjs

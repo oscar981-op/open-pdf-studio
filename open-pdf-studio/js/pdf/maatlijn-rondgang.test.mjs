@@ -363,3 +363,18 @@ test('saver.js bewaart holle punten van een pijl en een omtrekmaat', () => {
   assert.equal(bron.split('kopVullingSleutels(ann)').length - 1, 2, 'pijl en omtrekmaat');
   assert.ok(bron.includes('headSize, headFill: ann.headFill,'), 'de appearance van een pijl');
 });
+
+// #1413: the PDF's /Circle alone cannot retain both circle identities.
+for (const head of ['none', 'circle', 'openCircle', 'square', 'diamond', 'open',
+  'closed', 'butt', 'slash', 'openReversed', 'closedReversed']) {
+  test(`dimension endings and Head Size survive two saves: ${head}`, async () => {
+    let model = { type: 'measureDistance', startX: 100, startY: 100,
+      endX: 300, endY: 100, startHead: head, endHead: head, headSize: 5,
+      lineWidth: 1, measureText: '200', color: '#ff0000', strokeColor: '#ff0000' };
+    for (let round = 0; round < 2; round++) {
+      const saved = await opgeslagen([model]);
+      [model] = await geladen(saved.bytes);
+      assert.deepEqual([model.startHead, model.endHead, model.headSize], [head, head, 5]);
+    }
+  });
+}

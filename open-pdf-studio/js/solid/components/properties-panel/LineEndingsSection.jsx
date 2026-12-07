@@ -17,6 +17,9 @@ export default function LineEndingsSection() {
           <select value={annotProps.startHead} disabled={isLocked()}
             onDblClick={cycleSelectNext}
             onChange={(e) => updateAnnotProp('startHead', e.target.value)}>
+            <Show when={annotProps.startHead === 'openCircle'}>
+              <option value="openCircle">○ {t('lineEndings.circle')}</option>
+            </Show>
             <Show when={annotProps.startHead === 'mixed'}>
               <option value="mixed" disabled hidden>{tCommon('mixed')}</option>
             </Show>
@@ -38,6 +41,9 @@ export default function LineEndingsSection() {
           <select value={annotProps.endHead} disabled={isLocked()}
             onDblClick={cycleSelectNext}
             onChange={(e) => updateAnnotProp('endHead', e.target.value)}>
+            <Show when={annotProps.endHead === 'openCircle'}>
+              <option value="openCircle">○ {t('lineEndings.circle')}</option>
+            </Show>
             <Show when={annotProps.endHead === 'mixed'}>
               <option value="mixed" disabled hidden>{tCommon('mixed')}</option>
             </Show>

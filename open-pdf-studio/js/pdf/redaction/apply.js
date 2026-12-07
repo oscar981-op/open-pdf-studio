@@ -240,6 +240,8 @@ export async function redactDocument(pdf, marks, { overlay = true, annotations =
   const stats = { pages: 0, glyphs: 0, paths: 0, images: 0, forms: 0, shadings: 0, annotations: 0, widgets: 0, fields: 0, alternateTexts: 0, zeroSizeGlyphs: 0 };
   const byPage = new Map();
   for (const m of valid) { if (!byPage.has(m.pageIndex)) byPage.set(m.pageIndex, []); byPage.get(m.pageIndex).push(m); }
+  const originalResources = pages.map(page => page.node.Resources());
+  let prunedResources = false;
   const removedAnnots = new Set();
   const fontCache = new Map();
   for (const [pageIndex, pageMarks] of [...byPage].sort((a, b) => a[0] - b[0])) {
@@ -263,7 +265,8 @@ export async function redactDocument(pdf, marks, { overlay = true, annotations =
       refs.unshift(context.register(context.flateStream('q\n')));
       refs.push(context.register(context.flateStream('Q\n' + overlaySyntax(pageMarks))));
     }
-    if (r.xobjects.size) page.node.set(N('Resources'), withXObjects(context, resources, r.xobjects));
+    if (r.xobjects.size || r.removedXObjects.size) page.node.set(N('Resources'), withXObjects(context, resources, r.xobjects, r.removedXObjects));
+    prunedResources ||= r.removedXObjects.size > 0;
     page.node.set(N('Contents'), context.obj(refs));
     if (annotations) removeAnnotations(pdf, page, regions, removedAnnots, stats);
     stripStructureText(pdf, page.ref, env.mcids, stats);
@@ -279,6 +282,25 @@ export async function redactDocument(pdf, marks, { overlay = true, annotations =
     stats.fields = pruneFields(pdf, removedAnnots);
     purgeAnnotationReferences(pdf, removedAnnots);
   }
+  if (prunedResources) {
+    // Materialize inheritance on every leaf before removing the ancestor's
+    // obsolete dictionaries. Unredacted pages keep their original resources.
+    const ancestors = new Set();
+    for (let i = 0; i < pages.length; i++) {
+      const node = pages[i].node;
+      if (!node.has(N('Resources')) && originalResources[i]) node.set(N('Resources'), originalResources[i]);
+      let parent = get(context, node, 'Parent');
+      while (parent instanceof PDFDict && !ancestors.has(parent)) {
+        ancestors.add(parent);
+        parent = get(context, parent, 'Parent');
+      }
+    }
+    for (const ancestor of ancestors) ancestor.delete(N('Resources'));
+  }
+  // The UI calls redactDocument() directly; collection cannot live only in
+  // the byte-wrapper. Flush queued embedded objects before collecting.
+  await pdf.flush();
+  sweepUnreachable(pdf);
   return stats;
 }
 
