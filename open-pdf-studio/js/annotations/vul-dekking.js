@@ -17,10 +17,11 @@ export const VORMEN_MET_VULDEKKING = new Set(['box', 'circle', 'polygon', 'cloud
 /**
  * Vlakken met een eigen dekking voor alleen de vulling (#1603): arcering, rand
  * en label houden de dekking van de lijn. Zo blijft de oppervlakte in een
- * meetvlak leesbaar bij een doorschijnende vulling. Tekenen en opslaan zetten
+ * meetvlak leesbaar bij een doorschijnende vulling. Ook bij tekstvakken en
+ * aanhaalvakken blijft de tekst op de lijndekking (#1739). Tekenen en opslaan zetten
  * de dekking rond de vulling zelf, niet op de hele vorm (zie eigenVulDekking).
  */
-export const VLAKKEN_MET_VULDEKKING = new Set(['measureArea', 'filledArea']);
+export const VLAKKEN_MET_VULDEKKING = new Set(['measureArea', 'filledArea', 'textbox', 'callout']);
 
 /** Heeft deze soort aparte dekkingen voor lijn en vulling? */
 export function heeftVulDekking(type) {

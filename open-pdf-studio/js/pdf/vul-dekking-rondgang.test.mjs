@@ -250,3 +250,21 @@ test('een meetvlak en een gevuld vlak: alleen de vulling is doorschijnend, het l
   assert.equal(vd.vlakVulDekking({ type: 'measureArea', opacity: 0.5 }), undefined);
   assert.equal(vd.vlakVulDekking({ type: 'measureArea', opacity: 0.5, fillOpacity: 1 }), 1);
 });
+
+test('FreeText limits independent background alpha to the box, including callouts (#1739)', async () => {
+  const box = { ...basis, x: 90, y: 80, width: 100, height: 50, text: 'Readable',
+    textColor: '#102030', fillColor: '#ffff00' };
+  const models = [
+    { ...box, type: 'textbox', id: 'plain', opacity: 1, fillOpacity: 0 },
+    { ...box, type: 'callout', id: 'leader', x: 300, arrowX: 230, arrowY: 50, opacity: 0.2, fillOpacity: 0.8 },
+  ];
+  const bytes = await opslaan(await leegBlad(), models);
+  const reopened = await laad(bytes);
+  assert.deepEqual(reopened.map(a => [a.type, a.opacity, a.fillOpacity]),
+    [['textbox', 1, 0], ['callout', 0.2, 0.8]]);
+  const [plain, leader] = await inBestand(bytes);
+  assert.equal(plain.gsbox.ca, 0);
+  assert.deepEqual(leader.gso, { CA: 0.2, ca: 0.2 });
+  assert.equal(leader.gsbox.ca, 0.8);
+  for (const a of [plain, leader]) assert.match(a.inhoud, /q\n\/GSbox gs\n[\s\S]*?\nB\nQ\n[\s\S]*?BT/);
+});

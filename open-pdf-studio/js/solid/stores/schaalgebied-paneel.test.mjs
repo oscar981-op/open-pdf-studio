@@ -66,12 +66,26 @@ test('een schaalgebied toont vulkleur (zonder "geen") en vul-doorzichtigheid, me
   assert.equal(annotProps.opacity, 100);
 });
 
-test('een andere vorm houdt "geen vulling" en krijgt geen vul-doorzichtigheid', () => {
-  // Een tekstvak: de rechthoek heeft sinds #685 wel een eigen vul-dekking.
-  selecteer({ ...gebied(), type: 'textbox', fillColor: null, strokeColor: '#000000' });
-  assert.equal(sectionVis.fillNoneAllowed, true);
-  assert.equal(sectionVis.fillOpacityGroup, false);
-  assert.equal(sectionVis.aparteDekking, false);
+test('textbox and callout backgrounds are independent of text and outline opacity (#1739)', () => {
+  for (const type of ['textbox', 'callout']) {
+    const ann = gebied({ type, fillColor: '#ffffff', strokeColor: '#000000', opacity: 0.6 });
+    selecteer(ann);
+    assert.equal(sectionVis.fillNoneAllowed, true);
+    assert.equal(sectionVis.fillOpacityGroup, true, type);
+    assert.equal(sectionVis.aparteDekking, true);
+    assert.equal(annotProps.fillOpacity, 60);
+    updateAnnotProp('opacity', 20);
+    assert.equal(ann.fillOpacity, 0.6);
+    updateAnnotProp('fillOpacity', 0);
+    assert.deepEqual([ann.fillOpacity, ann.opacity], [0, 0.2]);
+  }
+  const both = ['textbox', 'callout'].map(type => gebied({ type, fillColor: '#ffffff' }));
+  const doc = openen(both);
+  doc.selectedAnnotations = both;
+  storeShowMultiSelection(both);
+  assert.equal(sectionVis.fillOpacityGroup, true);
+  updateAnnotProp('fillOpacity', 25);
+  for (const ann of both) assert.deepEqual([ann.fillOpacity, ann.opacity], [0.25, 1]);
 });
 
 test('rechthoek, ellips, veelhoek en wolk: lijndekking en vuldekking apart (#685)', () => {

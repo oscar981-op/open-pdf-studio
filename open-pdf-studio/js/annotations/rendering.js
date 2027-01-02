@@ -1286,16 +1286,18 @@ export function drawAnnotation(ctx, annotation, snippetBitmaps = null, targetCtx
       // Draw fill (wolkrand-annotaties vullen het scallop-pad i.p.v. de rect)
       const tbPuff = cloudPuffSize(annotation);
       if (hasFill(annotation.fillColor)) {
-        ctx.fillStyle = annFill;
-        if (annotation.borderEffect === 'cloudy') {
-          buildCloudPath(ctx, annotation.x, annotation.y, tbWidth, tbHeight, tbPuff);
-          ctx.fill();
-        } else if (vormVan(annotation) !== 'rect') {
-          bouwVakPad(ctx, annotation.x, annotation.y, tbWidth, tbHeight, vormVan(annotation));
-          ctx.fill();
-        } else {
-          ctx.fillRect(annotation.x, annotation.y, tbWidth, tbHeight);
-        }
+        metVulDekking(ctx, vlakAlfa ?? null, () => {
+          ctx.fillStyle = annotation.fillColor;
+          if (annotation.borderEffect === 'cloudy') {
+            buildCloudPath(ctx, annotation.x, annotation.y, tbWidth, tbHeight, tbPuff);
+            ctx.fill();
+          } else if (vormVan(annotation) !== 'rect') {
+            bouwVakPad(ctx, annotation.x, annotation.y, tbWidth, tbHeight, vormVan(annotation));
+            ctx.fill();
+          } else {
+            ctx.fillRect(annotation.x, annotation.y, tbWidth, tbHeight);
+          }
+        });
       }
 
       // Draw border with style
@@ -1419,14 +1421,16 @@ export function drawAnnotation(ctx, annotation, snippetBitmaps = null, targetCtx
       // Draw fill (wolkrand-callouts vullen het scallop-pad i.p.v. de rect)
       const coPuff = cloudPuffSize(annotation);
       if (hasFill(annotation.fillColor)) {
-        ctx.fillStyle = annFill;
-        if (annotation.borderEffect === 'cloudy') {
-          buildCloudPath(ctx, annotation.x, annotation.y, coWidth, coHeight, coPuff);
-          ctx.fill();
-        } else {
-          bouwVakPad(ctx, annotation.x, annotation.y, coWidth, coHeight, vormVan(annotation));
-          ctx.fill();
-        }
+        metVulDekking(ctx, vlakAlfa ?? null, () => {
+          ctx.fillStyle = annotation.fillColor;
+          if (annotation.borderEffect === 'cloudy') {
+            buildCloudPath(ctx, annotation.x, annotation.y, coWidth, coHeight, coPuff);
+            ctx.fill();
+          } else {
+            bouwVakPad(ctx, annotation.x, annotation.y, coWidth, coHeight, vormVan(annotation));
+            ctx.fill();
+          }
+        });
       }
 
       // Draw border with style

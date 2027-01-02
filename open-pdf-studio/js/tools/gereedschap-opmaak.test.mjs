@@ -618,3 +618,15 @@ test('lint: lettergrootte en geen rand staan op Opmaak en Annotatie', () => {
   // De knop "geen" van de kleurkiezer heeft een eigen tekst.
   assert.match(bron('../solid/components/ribbon/ColorPickerButton.jsx'), /props\.noneLabel/);
 });
+
+test('textbox and callout tools keep a visible fill with a zero opacity outline (#1739)', () => {
+  for (const tool of ['textbox', 'callout']) {
+    openen();
+    verseVoorkeuren();
+    kies(tool);
+    assert.ok(go.gereedschapOndersteunt(tool, 'fillOpacity'));
+    go.zetGereedschapOpmaak(state.preferences, tool, { opacity: 0, fillColor: '#ffff00', fillOpacity: 0.8 });
+    const ann = MAKEN[tool]();
+    assert.deepEqual([ann.opacity, ann.fillOpacity], [0, 0.8]);
+  }
+});

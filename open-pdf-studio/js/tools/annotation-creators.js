@@ -383,7 +383,8 @@ export function buildAnnotationProps(tool, startX, startY, endX, endY, e) {
         startHead: prefs.textboxStartHead || 'none',
         endHead: prefs.textboxEndHead || 'closed',
         headSize: prefs.textboxHeadSize || 7,
-        opacity: (prefs.textboxOpacity || 100) / 100
+        opacity: (prefs.textboxOpacity ?? 100) / 100,
+        ...vulDekkingUitVoorkeur(prefs, 'textbox')
       };
     }
 
@@ -421,7 +422,8 @@ export function buildAnnotationProps(tool, startX, startY, endX, endY, e) {
         startHead: prefs.calloutStartHead || 'none',
         endHead: prefs.calloutEndHead || 'closed',
         headSize: prefs.calloutHeadSize || 7,
-        opacity: (prefs.calloutOpacity || 100) / 100
+        opacity: (prefs.calloutOpacity ?? 100) / 100,
+        ...vulDekkingUitVoorkeur(prefs, 'callout')
       };
     }
 

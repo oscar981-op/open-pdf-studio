@@ -205,6 +205,41 @@ try {
   assert.deepEqual(await page.evaluate(() => window.opacityTest.core.getActiveDocument().annotations.map(a => a.opacity)), [0.5, 0.5]);
   await enter('fmt-fill-opacity', '25');
   assert.deepEqual(await page.evaluate(() => window.opacityTest.core.getActiveDocument().annotations.map(a => a.fillOpacity)), [0.25, 0.25]);
+  // #1739: change a real FreeText selection, then sample the background
+  // and record the opacity used when painting the text and border.
+  for (const type of ['textbox', 'callout']) {
+    await page.evaluate(async type => {
+      const { core, props } = window.opacityTest;
+      const { createAnnotation } = await import('/js/annotations/factory.js');
+      const doc = core.getActiveDocument();
+      doc.annotations = [createAnnotation({ type, page: 1, x: 90, y: 40, width: 140, height: 70,
+        arrowX: 20, arrowY: 100, text: 'Readable', fontSize: 14, fontFamily: 'Arial',
+        strokeColor: '#000000', textColor: '#000000', fillColor: '#ff0000', opacity: 1, lineWidth: 2 })];
+      doc.selectedAnnotation = doc.annotations[0];
+      doc.selectedAnnotations = [doc.annotations[0]];
+      props.showProperties(doc.annotations[0]);
+    }, type);
+    await enter('fmt-fill-opacity', '25');
+    const paint = () => page.evaluate(async () => {
+      const { drawAnnotation } = await import('/js/annotations/rendering.js');
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const alpha = {};
+      for (const method of ['fillText', 'strokeRect', 'stroke']) {
+        const original = ctx[method].bind(ctx);
+        ctx[method] = (...args) => { alpha[method] = ctx.globalAlpha; original(...args); };
+      }
+      drawAnnotation(ctx, window.opacityTest.core.getActiveDocument().annotations[0]);
+      return [ctx.getImageData(190, 90, 1, 1).data[3], alpha.fillText, alpha.strokeRect ?? alpha.stroke];
+    });
+    assert.deepEqual(await paint(), [64, 1, 1], type + ': transparent background only');
+    await enter('fmt-opacity', '10');
+    await enter('fmt-fill-opacity', '80');
+    const [fill, text, stroke] = await paint();
+    assert.ok(Math.abs(fill - 204) <= 1, type + ': fill can exceed outline opacity');
+    assert.ok(Math.abs(text - 0.1) < 1e-6 && Math.abs(stroke - 0.1) < 1e-6);
+  }
+  console.log('PASS textbox and callout fill, text and outline opacity');
   assert.deepEqual(errors, [], 'no uncaught browser errors');
   if (process.env.OPDS_OPACITY_SCREENSHOT) await page.screenshot({ path: process.env.OPDS_OPACITY_SCREENSHOT });
   console.log(`PASS ${flyoutCases} overflow and ${cases} inline typing/readability cases, normal/single-row ribbon at 100/125/150%, sliders, step buttons, limits, undo/redo and multi-selection`);
