@@ -268,7 +268,9 @@ function PaginaSchaalVeld(props) {
   };
   return (
     <div class="status-item status-page-scale" id="status-page-scale" title={titel()}>
-      <span class="status-item-label">{t('pageScale.label')}</span>
+      <span class="status-item-label">
+        {stand().bron === 'page' && !gebied()?.heel ? t('searchResultPage', { page: pagina() }) : t('pageScale.label')}
+      </span>
       <select class="status-scale-select" id="status-scale-select" tabIndex={-1}
         classList={{ 'status-scale-own': stand().bron === 'page' || !!gebied()?.heel, 'status-scale-none': !stand().bron && !gebied()?.heel }}
         aria-label={t('pageScale.label')} onChange={kies}>

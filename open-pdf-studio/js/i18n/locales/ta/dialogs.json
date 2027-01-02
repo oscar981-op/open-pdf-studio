@@ -693,6 +693,7 @@
     "detecting": "கண்டறியப்படுகிறது...",
     "scaleDetected": "அளவுகோல் கண்டறியப்பட்டது!",
     "scaleNotFound": "தலைப்புத் தொகுதியில் அளவுகோல் இல்லை",
+    "documentDefault": "ஆவணத்தின் இயல்புநிலை",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },

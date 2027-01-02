@@ -14,7 +14,7 @@ import { register } from 'node:module';
 register('../core/app-test-hooks.mjs', import.meta.url);
 const { installeerBrowserStubs } = await import('../core/app-test-hooks.mjs');
 installeerBrowserStubs();
-const { schaalUitKalibratie } = await import('./kalibratie-schaal.js');
+const { schaalUitKalibratie, calibrationRatio } = await import('./kalibratie-schaal.js');
 const { pixelsPerUnitFor } = await import('./scale-region.js');
 
 const dialoog = readFileSync(new URL('../solid/components/dialogs/CalibrationDialog.jsx', import.meta.url), 'utf8');
@@ -121,4 +121,17 @@ test('imperial preset labels match their ratio and every preset is recognised on
   }
   assert.equal(new Set(SCALE_PRESETS).size, SCALE_PRESETS.length, 'no ratio listed twice');
   assert.ok(METRIC_SCALE_PRESETS.every((r) => SCALE_PRESETS.includes(r)));
+});
+
+test('page calibration preserves reference lengths in each unit and with non-default PDF UserUnit', () => {
+  for (const unit of ['mm', 'cm', 'm', 'in', 'ft']) {
+    for (const userUnit of [1, 2.5, 10]) {
+      const scale = schaalUitKalibratie({ method: 'reference', distance: 23.75, pixels: 127.34, unit });
+      const ratio = calibrationRatio(scale, userUnit);
+      assert.match(ratio, /^1:\d+(?:\.\d+)?$/);
+      assert.ok(Math.abs(127.34 / pixelsPerUnitFor(ratio, unit, userUnit) - 23.75) < 1e-10);
+    }
+  }
+  assert.equal(calibrationRatio({ scaleRatio: '1:2.5' }, 2), '1:2.5');
+  assert.equal(calibrationRatio({ pixelsPerUnit: 0 }), null);
 });

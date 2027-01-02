@@ -291,3 +291,23 @@ test('detection from a drawn box: progress after the box, Cancel applies nothing
   assert.deepEqual(ratios(doc), { 1: '1:100', 2: '1:50' });
   assert.equal(doc.pageScales[2].method, 'ocr');
 });
+
+test('applying a document calibration to all sheets clears overrides and keeps detail regions (#1744)', async () => {
+  const [doc] = openen(nieuwDoc(3, { 1: schaal(100), 3: schaal(50) }, {
+    pageDims: { 1: { widthPt: 800, heightPt: 600 }, 2: { widthPt: 800, heightPt: 600 } },
+    annotations: [
+      { id: 'sheet', type: 'scaleRegion', page: 1, x: 0, y: 0, width: 800, height: 600, scaleString: '1:75', units: 'mm' },
+      { id: 'detail', type: 'scaleRegion', page: 2, x: 0, y: 0, width: 50, height: 50, scaleString: '1:10', units: 'mm' },
+    ],
+  }));
+  assert.ok(app.applyDocumentScaleToAllPages(doc, '1:48', 'ft'));
+  assert.equal(doc.pageScales, null);
+  assert.deepEqual(doc.annotations.map(a => [a.scaleString, a.units]), [['1:48', 'ft'], ['1:10', 'mm']]);
+  assert.equal(doc.undoStack.length, 1);
+  await undo.undo();
+  assert.deepEqual(ratios(doc), { 1: '1:100', 3: '1:50' });
+  assert.equal(doc.annotations[0].scaleString, '1:75');
+  await undo.redo();
+  assert.equal(doc.pageScales, null);
+  assert.equal(doc.annotations[0].scaleString, '1:48');
+});

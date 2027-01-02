@@ -693,6 +693,7 @@
     "detecting": "در حال تشخیص...",
     "scaleDetected": "مقیاس تشخیص داده شد!",
     "scaleNotFound": "مقیاسی در جدول مشخصات یافت نشد",
+    "documentDefault": "پیش‌فرض سند",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },

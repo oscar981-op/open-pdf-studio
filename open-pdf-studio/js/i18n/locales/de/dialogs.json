@@ -693,6 +693,7 @@
     "detecting": "Erkennung...",
     "scaleDetected": "Maßstab erkannt!",
     "scaleNotFound": "Kein Maßstab im Schriftfeld gefunden",
+    "documentDefault": "Dokumentstandard",
     "currentScale": "Aktueller Maßstab: {{scale}}",
     "feetInchHint": "Fuß und Zoll sind erlaubt, z. B. 12'-6 3/8\""
   },

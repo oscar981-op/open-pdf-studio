@@ -7,6 +7,17 @@
 // 72 / (S * 12), 144 keer te klein (#553).
 import { pixelsPerUnitFor } from './scale-region.js';
 
+// Page scales are stored as a ratio, also when the input was a reference
+// line. Use full precision here, not the rounded ratio shown in the UI.
+export function calibrationRatio(scale, userUnit = 1) {
+  if (scale?.scaleRatio) return scale.scaleRatio;
+  if (!(scale?.pixelsPerUnit > 0)) return null;
+  const n = pixelsPerUnitFor('1:1', scale.unit, userUnit) / scale.pixelsPerUnit;
+  if (!Number.isFinite(n) || n <= 0) return null;
+  // PDF scale strings expect a decimal point and no exponent.
+  return '1:' + n.toLocaleString('en-US', { useGrouping: false, maximumSignificantDigits: 15 });
+}
+
 /**
  * @param {object} invoer
  * @param {'reference'|'ratio'} invoer.method

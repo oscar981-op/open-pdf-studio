@@ -693,6 +693,7 @@
     "detecting": "Otkrivanje...",
     "scaleDetected": "Mjerilo prepoznato!",
     "scaleNotFound": "U sastavnici nije pronađeno mjerilo",
+    "documentDefault": "Zadano mjerilo dokumenta",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },

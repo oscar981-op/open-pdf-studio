@@ -705,6 +705,7 @@
     "detecting": "Detectando...",
     "scaleDetected": "¡Escala detectada!",
     "scaleNotFound": "No se encontró escala en el cuadro de título",
+    "documentDefault": "Escala predeterminada del documento",
     "currentScale": "Escala actual: {{scale}}",
     "feetInchHint": "Se admiten pies y pulgadas, por ejemplo 12'-6 3/8\""
   },

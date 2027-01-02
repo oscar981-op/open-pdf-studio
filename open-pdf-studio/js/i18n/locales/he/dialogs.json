@@ -693,6 +693,7 @@
     "detecting": "מזהה...",
     "scaleDetected": "קנה המידה זוהה!",
     "scaleNotFound": "לא נמצא קנה מידה בטבלת הכותרת",
+    "documentDefault": "ברירת המחדל של המסמך",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },

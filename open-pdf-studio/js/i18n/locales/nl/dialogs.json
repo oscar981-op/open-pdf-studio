@@ -691,6 +691,7 @@
     "detecting": "Detecteren...",
     "scaleDetected": "Schaal gedetecteerd!",
     "scaleNotFound": "Geen schaal gevonden in onderhoek",
+    "documentDefault": "Standaardschaal document",
     "currentScale": "Huidige schaal: {{scale}}",
     "feetInchHint": "Voet en inch mag ook, bijvoorbeeld 12'-6 3/8\""
   },

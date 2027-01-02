@@ -8,10 +8,11 @@ import { savePreferences } from '../../../core/preferences.js';
 import { recalculateAllMeasurements, saveDocumentScale } from '../../../annotations/measurement.js';
 import { useTranslation } from '../../../i18n/useTranslation.js';
 import { cloneAnnotation } from '../../../annotations/factory.js';
-import { schaalUitKalibratie } from '../../../annotations/kalibratie-schaal.js';
+import { zetPaginaSchalen, zetSchaalOpPaginasEnGebieden, applyDocumentScaleToAllPages } from '../../../pdf/pagina-schalen-app.js';
+import { calibrationRatio, schaalUitKalibratie } from '../../../annotations/kalibratie-schaal.js';
 import { findScaleInText } from '../../../annotations/document-scale.js';
 import { leesLengte, isImperialeLengte, VOET_INCH_VOORBEELD } from '../../../core/voet-inch.js';
-import { geldigeUserUnit, userUnitVanPagina } from '../../../annotations/scale-region-scale.js';
+import { documentSchaalOpPagina, geldigeUserUnit, userUnitVanPagina } from '../../../annotations/scale-region-scale.js';
 import { IMPERIAL_SCALE_PRESETS, isImperialScalePreset, scaleSelectOptions, scaleDisplayLabel } from '../../../annotations/scale-presets.js';
 import { schaalTekstVoorPpu } from '../../../annotations/schaalcontrole.js';
 import { standaardenVoorStelsel } from '../../../annotations/eenhedenstelsel.js';
@@ -60,6 +61,13 @@ export default function CalibrationDialog(props) {
   const { t } = useTranslation('dialogs');
   const { t: tCommon } = useTranslation('common');
 
+  const target = getActiveDocument();
+  const pdf = target?.pdfDoc;
+  const page = target?.currentPage;
+  const effective = documentSchaalOpPagina(target, page);
+  const [scope, setScope] = createSignal(props.data?.restore?.scope || (effective?.page ? 'page' : 'document'));
+  const stillCurrent = () => target && getActiveDocument() === target && target.pdfDoc === pdf && target.currentPage === page;
+
   // Method tab: 'reference' or 'ratio'
   const [method, setMethod] = createSignal('reference');
   const [overridePdfScale, setOverridePdfScale] = createSignal(getActiveDocument()?.measureScale?.overridePdfScale === true);
@@ -75,7 +83,7 @@ export default function CalibrationDialog(props) {
 
   // Standaardschalen van het gekozen stelsel (#996); de schaal van het
   // document blijft erin staan, ook als die uit het andere stelsel komt.
-  const ratioOptions = scaleSelectOptions(undefined, { current: getActiveDocument()?.measureScale?.scaleRatio });
+  const ratioOptions = scaleSelectOptions(undefined, { current: effective?.scaleRatio });
   const inLijst = (ratio) => ratioOptions.some(o => o.value === ratio);
 
   // Method 2: Scale ratio
@@ -94,7 +102,7 @@ export default function CalibrationDialog(props) {
   // De schaal die nu geldt, zoals de gebruiker hem leest: imperiaal als
   // 1/8" = 1'-0" (1:96), metrisch als 1:100 (#1000).
   const currentScale = (() => {
-    const ms = getActiveDocument()?.measureScale;
+    const ms = effective;
     if (!(ms?.pixelsPerUnit > 0)) return '';
     const ratio = typeof ms.scaleRatio === 'string' && ms.scaleRatio
       ? ms.scaleRatio
@@ -109,7 +117,7 @@ export default function CalibrationDialog(props) {
   };
 
   function tekenReferentielijn() {
-    const restore = { unit: unit(), distance: distance(), overridePdfScale: overridePdfScale() };
+    const restore = { scope: scope(), unit: unit(), distance: distance(), overridePdfScale: overridePdfScale() };
     const huidig = Number(pixels()) || null;
     closeDialog('calibration');
     startScaleMeasureFlow({
@@ -128,18 +136,17 @@ export default function CalibrationDialog(props) {
     // Terug van "Lijn tekenen" (#1090): de keuzes van voor het tekenen.
     const terug = props.data?.restore;
 
-    // Load existing scale from document
-    const doc = getActiveDocument();
-    const ms = doc?.measureScale;
+    // Start from the scale the sheet actually uses.
+    const ms = effective;
     if (ms) {
       setUnit(ms.unit || 'mm');
       setRatioUnit(ms.unit || 'mm');
-      if ((ms.method === 'ratio' || ms.method === 'auto-detect') && typeof ms.scaleRatio === 'string' && ms.scaleRatio) {
+      if (!refPx && (ms.page || ms.method === 'ratio' || ms.method === 'auto-detect') && typeof ms.scaleRatio === 'string' && ms.scaleRatio) {
         setMethod('ratio');
         setScalePreset(inLijst(ms.scaleRatio) ? ms.scaleRatio : 'custom');
         if (!inLijst(ms.scaleRatio)) {
           const parts = ms.scaleRatio.split(':');
-          setCustomScale(parseInt(parts[1]) || 100);
+          setCustomScale(Number(parts[1]) || 100);
         }
       }
     }
@@ -171,7 +178,7 @@ export default function CalibrationDialog(props) {
     const preset = scalePreset();
     if (preset === 'custom') return customScale();
     const parts = preset.split(':');
-    return parseInt(parts[1]) || 1;
+    return Number(parts[1]) || 1;
   }
 
   async function handleAutoDetect() {
@@ -203,6 +210,7 @@ export default function CalibrationDialog(props) {
   }
 
   function handleApply() {
+    if (!stillCurrent()) return cancel();
     // De omrekening staat in annotations/kalibratie-schaal.js; de
     // schaalverhouding gaat daar via pixelsPerUnitFor, net als het
     // schaalgebied (#553).
@@ -212,47 +220,46 @@ export default function CalibrationDialog(props) {
       : schaalUitKalibratie({ method: 'ratio', denominator: getScaleDenominator(), unit: ratioUnit(), userUnit: userUnit() });
 
     if (scaleData) {
-      if (overridePdfScale()) scaleData.overridePdfScale = true;
-      const doc = getActiveDocument();
-      if (doc) {
-        const oldMeasureScale = doc.measureScale == null
-          ? doc.measureScale
-          : JSON.parse(JSON.stringify(doc.measureScale));
-        const measurements = doc.annotations.filter(annotation =>
-          ['measureDistance', 'measureArea', 'measurePerimeter', 'measureAngle'].includes(annotation.type)
-        );
-        const originals = measurements.map(annotation => cloneAnnotation(annotation));
-        doc.measureScale = scaleData;
-        recalculateAllMeasurements();
-        beginUndoTransaction();
-        recordBulkModify(measurements, originals);
-        recordMeasureScale(oldMeasureScale, doc.measureScale);
-        endUndoTransaction();
+      const ratio = calibrationRatio(scaleData, userUnit());
+      if (!ratio) return;
+      if (scope() === 'page') {
+        zetSchaalOpPaginasEnGebieden(target, [page], ratio, scaleData.unit);
+        return cancel();
       }
-      saveDocumentScale();
+      if (scope() === 'all') scaleData.scaleRatio = ratio;
+      if (overridePdfScale()) scaleData.overridePdfScale = true;
+      setDocumentScale(scaleData);
     }
-    closeDialog('calibration');
+    cancel();
   }
 
   function handleReset() {
-    const doc = getActiveDocument();
-    if (doc) {
-      const oldMeasureScale = doc.measureScale == null
-        ? doc.measureScale
-        : JSON.parse(JSON.stringify(doc.measureScale));
-      const measurements = doc.annotations.filter(annotation =>
-        ['measureDistance', 'measureArea', 'measurePerimeter', 'measureAngle'].includes(annotation.type)
-      );
-      const originals = measurements.map(annotation => cloneAnnotation(annotation));
-      doc.measureScale = null;
-      recalculateAllMeasurements();
-      beginUndoTransaction();
+    if (!stillCurrent()) return cancel();
+    if (scope() === 'page') zetPaginaSchalen(target, [page], null);
+    else setDocumentScale(null);
+    cancel();
+  }
+
+  function setDocumentScale(scaleData) {
+    const oldMeasureScale = target.measureScale;
+    const measurements = target.annotations.filter(annotation =>
+      ['measureDistance', 'measureArea', 'measurePerimeter', 'measureAngle'].includes(annotation.type)
+    );
+    const originals = measurements.map(annotation => cloneAnnotation(annotation));
+    beginUndoTransaction();
+    try {
+      target.measureScale = scaleData;
+      recordMeasureScale(oldMeasureScale, target.measureScale);
+      // The page scale commands already recalculate affected measurements.
+      const changed = scope() === 'all' && (scaleData
+        ? applyDocumentScaleToAllPages(target, scaleData.scaleRatio, scaleData.unit)
+        : zetPaginaSchalen(target, Object.keys(target.pageScales || {}).map(Number), null));
+      if (!changed) recalculateAllMeasurements();
       recordBulkModify(measurements, originals);
-      recordMeasureScale(oldMeasureScale, doc.measureScale);
+    } finally {
       endUndoTransaction();
     }
-    saveDocumentScale();
-    closeDialog('calibration');
+    saveDocumentScale(target);
   }
 
   const footer = (
@@ -279,7 +286,16 @@ export default function CalibrationDialog(props) {
       onClose={cancel}
       footer={footer}
     >
-      <Show when={overridePdfScale() || Object.values(getActiveDocument()?.pdfViewports || {}).some(list => list?.length)}>
+      <div class="calibration-row">
+        <label for="calibration-scope">{t('resizePages.applyTo')}</label>
+        <select id="calibration-scope" class="calibration-select" style={{ flex: 1, 'min-width': 0 }}
+          value={scope()} onChange={e => setScope(e.currentTarget.value)}>
+          <option value="page">{t('resizePages.currentPage')} ({page})</option>
+          <option value="document">{t('calibration.documentDefault')}</option>
+          <option value="all">{t('resizePages.allPages')}</option>
+        </select>
+      </div>
+      <Show when={scope() !== 'page' && (overridePdfScale() || Object.values(target?.pdfViewports || {}).some(list => list?.length))}>
         <label class="pref-checkbox-label">
           <input type="checkbox" checked={overridePdfScale()} onChange={e => setOverridePdfScale(e.currentTarget.checked)} />
           {t('calibration.overridePdfScale')}

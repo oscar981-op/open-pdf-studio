@@ -693,6 +693,7 @@
     "detecting": "শনাক্ত করা হচ্ছে...",
     "scaleDetected": "স্কেল শনাক্ত হয়েছে!",
     "scaleNotFound": "টাইটেল ব্লকে কোনো স্কেল পাওয়া যায়নি",
+    "documentDefault": "নথির ডিফল্ট স্কেল",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },

@@ -164,6 +164,85 @@ try {
   assert.equal(s.scales[4].scaleRatio, '1:100', 'opening the dialog changes nothing');
   await page.evaluate(async () => (await import('/js/solid/stores/dialogStore.js')).closeDialog('calibration'));
 
+  // Calibration scope (#1744): page 4 already has a scale. Editing it must
+  // leave the other sheets alone, even with multiple thumbnails selected.
+  const before = await stand();
+  assert.match(await page.locator('#status-page-scale .status-item-label').innerText(), /4/);
+  const dialog = page.locator('.calibration-dialog');
+  const scope = dialog.locator('#calibration-scope');
+  const savedScales = async () => {
+    const bytes = await page.evaluate(async () => {
+      const { getActiveDocument } = await import('/js/core/state.ts');
+      return Array.from(await (await import('/js/pdf/saver.js')).bouwMomentopname(getActiveDocument()));
+    });
+    return leesPaginaSchalen(await PDFDocument.load(new Uint8Array(bytes)));
+  };
+  const apply = () => dialog.locator('.pref-btn-primary').click();
+  const undo = () => page.evaluate(async () => (await import('/js/core/undo-manager.js')).undo());
+  const redo = () => page.evaluate(async () => (await import('/js/core/undo-manager.js')).redo());
+  const documentScale = () => page.evaluate(async () =>
+    (await import('/js/core/state.ts')).getActiveDocument().measureScale?.scaleRatio ?? null);
+  await kies('__calibrate');
+  assert.equal(await scope.count(), 1, 'calibration offers a scope');
+  assert.equal(await scope.inputValue(), 'page');
+  assert.equal(await dialog.locator('.calibration-select-wide').inputValue(), '1:100');
+  await dialog.locator('.calibration-select-wide').selectOption('1:48');
+  await apply();
+  const changed = await stand();
+  assert.deepEqual(changed.scales, { ...before.scales, 4: { scaleRatio: '1:48', unit: 'ft', method: 'manual' } });
+  assert.equal(await documentScale(), null);
+  assert.equal(changed.undo, before.undo + 1);
+  await undo();
+  assert.deepEqual((await stand()).scales, before.scales);
+  await redo();
+  assert.deepEqual((await stand()).scales, changed.scales);
+  await undo();
+
+  // A reference line is converted to a page ratio, also after re-opening.
+  await kies('__calibrate');
+  await dialog.locator('.calibration-tab').first().click();
+  await dialog.locator('input.calibration-input').nth(0).fill('72');
+  await dialog.locator('input.calibration-input').nth(1).fill('1000');
+  await dialog.locator('select.calibration-select:not(#calibration-scope)').selectOption('mm');
+  await apply();
+  const measured = await page.evaluate(async () =>
+    (await import('/js/annotations/measurement.js')).getMeasureScale(4, 20, 20));
+  assert.ok(Math.abs(72 / measured.pixelsPerUnit - 1000) < 1e-8);
+  const stored = await savedScales();
+  assert.equal(stored[4].scaleRatio, (await stand()).scales[4].scaleRatio);
+  assert.equal(stored[2].scaleRatio, '1:50');
+  assert.equal(await documentScale(), null);
+  await kies('__calibrate');
+  assert.equal(await scope.inputValue(), 'page');
+  await dialog.locator('.modal-footer button.pref-btn').first().click();
+  assert.equal((await stand()).scales[4], undefined);
+  assert.deepEqual((await stand()).scales[2], before.scales[2]);
+  await undo();
+  await undo();
+  assert.deepEqual((await stand()).scales, before.scales);
+
+  // An explicit choice of all sheets supersedes the exceptions in one step.
+  await kies('__calibrate');
+  await scope.selectOption('all');
+  await dialog.locator('.calibration-select-wide').selectOption('1:48');
+  await apply();
+  assert.equal((await stand()).scales, null);
+  assert.deepEqual(Object.keys(await savedScales() || {}), []);
+  assert.equal(await documentScale(), '1:48');
+  assert.equal((await stand()).undo, before.undo + 1);
+  await undo();
+  assert.equal(await documentScale(), null);
+  assert.deepEqual((await stand()).scales, before.scales);
+
+  // The legacy document default keeps page exceptions intact.
+  await kies('__calibrate');
+  await scope.selectOption('document');
+  await dialog.locator('.calibration-select-wide').selectOption('1:48');
+  await apply();
+  assert.equal(await documentScale(), '1:48');
+  assert.deepEqual((await stand()).scales, before.scales);
+  await undo();
+
   // ── Clear from the status bar ──
   await kies('__clear');
   s = await stand();
@@ -198,7 +277,7 @@ try {
   await page.waitForFunction(() => !document.getElementById('status-scale-select'), null, { timeout: 10000 });
 
   assert.deepEqual(errors, [], 'no uncaught browser errors');
-  console.log('PASS: status bar page scale: hidden without a document, Not set, presets per unit system, sets the current page (or the selection) with one undo step, thumbnail badges follow, imperial in feet, follows the page, opens the calibration dialog, clears, saved in the file');
+  console.log('PASS: status bar page scale: hidden without a document, Not set, presets per unit system, sets the current page (or the selection) with one undo step, thumbnail badges follow, imperial in feet, follows the page, calibration scope and reference line, clears, saved in the file');
 } finally {
   await browser?.close();
   await server.close();

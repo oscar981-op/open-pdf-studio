@@ -693,6 +693,7 @@
     "detecting": "Wykrywanie...",
     "scaleDetected": "Wykryto skalę!",
     "scaleNotFound": "Nie znaleziono skali w tabliczce rysunkowej",
+    "documentDefault": "Domyślna skala dokumentu",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },

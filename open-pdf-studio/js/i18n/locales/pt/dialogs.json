@@ -693,6 +693,7 @@
     "detecting": "Detectando...",
     "scaleDetected": "Escala detectada!",
     "scaleNotFound": "Nenhuma escala encontrada na legenda",
+    "documentDefault": "Escala padrão do documento",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },

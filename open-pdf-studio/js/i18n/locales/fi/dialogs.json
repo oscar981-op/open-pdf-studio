@@ -693,6 +693,7 @@
     "detecting": "Tunnistetaan...",
     "scaleDetected": "Mittakaava tunnistettu!",
     "scaleNotFound": "Nimiöstä ei löytynyt mittakaavaa",
+    "documentDefault": "Asiakirjan oletus",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },

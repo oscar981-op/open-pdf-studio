@@ -693,6 +693,7 @@
     "detecting": "Rozpoznávanie...",
     "scaleDetected": "Mierka zistená!",
     "scaleNotFound": "V rohovej pečiatke sa nenašla mierka",
+    "documentDefault": "Predvolená mierka dokumentu",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },

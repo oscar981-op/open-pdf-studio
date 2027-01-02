@@ -693,6 +693,7 @@
     "detecting": "Разпознаване...",
     "scaleDetected": "Мащабът е разпознат!",
     "scaleNotFound": "В антетката не е намерен мащаб",
+    "documentDefault": "По подразбиране за документа",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },

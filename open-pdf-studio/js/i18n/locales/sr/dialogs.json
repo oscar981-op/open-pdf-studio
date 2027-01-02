@@ -693,6 +693,7 @@
     "detecting": "Препознавање...",
     "scaleDetected": "Размера препозната!",
     "scaleNotFound": "У заглављу цртежа није пронађена размера",
+    "documentDefault": "Подразумевана размера документа",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },

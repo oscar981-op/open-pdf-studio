@@ -693,6 +693,7 @@
     "detecting": "Észlelés...",
     "scaleDetected": "Méretarány felismerve!",
     "scaleNotFound": "Nem található méretarány a szövegmezőben",
+    "documentDefault": "A dokumentum alapértelmezése",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },

@@ -710,6 +710,7 @@
     "detecting": "Détection...",
     "scaleDetected": "Échelle détectée !",
     "scaleNotFound": "Aucune échelle trouvée dans le cartouche",
+    "documentDefault": "Échelle par défaut du document",
     "currentScale": "Échelle actuelle : {{scale}}",
     "feetInchHint": "Pieds et pouces acceptés, par exemple 12'-6 3/8\""
   },

@@ -693,6 +693,7 @@
     "detecting": "Определение...",
     "scaleDetected": "Масштаб определён!",
     "scaleNotFound": "В основной надписи не найден масштаб",
+    "documentDefault": "Масштаб документа по умолчанию",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },

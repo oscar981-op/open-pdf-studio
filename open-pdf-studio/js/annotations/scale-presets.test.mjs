@@ -62,6 +62,6 @@ test('the ribbon opens the calibration dialog with its ratio presets', () => {
   assert.match(tekenen, /id="btn-calibrate-scale"/);
   assert.match(tekenen, /openDialog\('calibration', \{ referencePixelLength: null \}\)/);
   const dialoog = bron('../solid/components/dialogs/CalibrationDialog.jsx');
-  assert.match(dialoog, /scaleSelectOptions\(undefined, \{ current: getActiveDocument\(\)\?\.measureScale\?\.scaleRatio \}\)/);
+  assert.match(dialoog, /scaleSelectOptions\(undefined, \{ current: effective\?\.scaleRatio \}\)/);
   assert.match(dialoog, /ratioOptions\.map\(o => <option value=\{o\.value\}>\{o\.label\}<\/option>\)/);
 });

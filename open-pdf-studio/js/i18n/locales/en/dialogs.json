@@ -709,6 +709,7 @@
     "detecting": "Detecting...",
     "scaleDetected": "Scale detected!",
     "scaleNotFound": "No scale found in title block",
+    "documentDefault": "Document default",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },

@@ -70,20 +70,40 @@ const METINGEN = ['measureDistance', 'measureArea', 'measurePerimeter', 'measure
  */
 export function zetSchaalOpPaginasEnGebieden(doc, pages, ratio, unit = 'mm') {
   if (!doc?.pdfDoc || !pages?.length || !ratio) return false;
+  return applyScale(doc, new Set(pages), ratio, unit);
+}
+
+// The user explicitly chose all pages (#1744). Remove page exceptions so
+// the sheets follow the new default, without creating an entry per page.
+export function applyDocumentScaleToAllPages(doc, ratio, unit) {
+  if (!doc?.pdfDoc || !ratio) return false;
+  return applyScale(doc, null, ratio, unit);
+}
+
+function applyScale(doc, pages, ratio, unit) {
   const eenheid = unit || 'mm';
+  const perPage = new Map();
+  for (const a of doc.annotations || []) {
+    if (a.type !== 'scaleRegion' || (pages && !pages.has(a.page))) continue;
+    if (!perPage.has(a.page)) perPage.set(a.page, []);
+    perPage.get(a.page).push(a);
+  }
   const gebieden = [];
-  for (const p of pages) {
-    const opPagina = (doc.annotations || []).filter((a) => a.type === 'scaleRegion' && a.page === p);
-    if (!opPagina.length) continue;
+  for (const [p, opPagina] of perPage) {
     for (const g of gebiedenVoorHelePagina(opPagina, paginaMaat(p, doc))) {
       if (g.scaleString !== ratio || (g.units || 'mm') !== eenheid) gebieden.push(g);
     }
   }
   beginUndoTransaction();
   try {
-    let gewijzigd = zetPaginaSchalen(doc, pages, ratio, eenheid);
+    const oud = kloon(doc.pageScales);
+    const nieuw = pages ? metPaginaSchaal(oud, pages, ratio, 'manual', eenheid) : null;
+    const gewijzigd = recordPageScales(doc, oud, nieuw);
+    if (gewijzigd) doc.pageScales = nieuw;
     if (gebieden.length) {
-      const metingen = (doc.annotations || []).filter((a) => METINGEN.includes(a.type));
+      // For all sheets the enclosing document calibration already records
+      // the measurements. Recalculate once, after both sources have changed.
+      const metingen = pages ? (doc.annotations || []).filter((a) => METINGEN.includes(a.type)) : [];
       const metingenVoor = metingen.map((a) => cloneAnnotation(a));
       const gebiedenVoor = gebieden.map((a) => cloneAnnotation(a));
       const nu = new Date().toISOString();
@@ -92,9 +112,10 @@ export function zetSchaalOpPaginasEnGebieden(doc, pages, ratio, unit = 'mm') {
       herbereken(doc);
       recordBulkModify(gebieden, gebiedenVoor);
       recordBulkModify(metingen, metingenVoor);
-      gewijzigd = true;
+    } else if (gewijzigd) {
+      herbereken(doc);
     }
-    return gewijzigd;
+    return gewijzigd || gebieden.length > 0;
   } finally {
     endUndoTransaction();
     if (gebieden.length) { try { redrawForViewMode(); } catch (e) { console.warn('[page scales] redraw', e); } }

@@ -693,6 +693,7 @@
     "detecting": "正在检测...",
     "scaleDetected": "已检测到比例！",
     "scaleNotFound": "标题栏中未找到比例",
+    "documentDefault": "文档默认比例",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },

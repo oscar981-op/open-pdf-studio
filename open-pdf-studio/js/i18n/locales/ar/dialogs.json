@@ -693,6 +693,7 @@
     "detecting": "جارٍ الاكتشاف...",
     "scaleDetected": "تم اكتشاف المقياس!",
     "scaleNotFound": "لم يتم العثور على مقياس في جدول العنوان",
+    "documentDefault": "الإعداد الافتراضي للمستند",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },

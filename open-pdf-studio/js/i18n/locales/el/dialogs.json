@@ -693,6 +693,7 @@
     "detecting": "Εντοπισμός...",
     "scaleDetected": "Εντοπίστηκε κλίμακα!",
     "scaleNotFound": "Δεν βρέθηκε κλίμακα στην πινακίδα",
+    "documentDefault": "Προεπιλογή εγγράφου",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },

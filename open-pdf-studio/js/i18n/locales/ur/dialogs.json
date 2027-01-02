@@ -693,6 +693,7 @@
     "detecting": "شناخت ہو رہی ہے...",
     "scaleDetected": "پیمانہ شناخت ہو گیا!",
     "scaleNotFound": "ٹائٹل بلاک میں کوئی پیمانہ نہیں ملا",
+    "documentDefault": "دستاویز کا طے شدہ پیمانہ",
     "currentScale": "Current scale: {{scale}}",
     "feetInchHint": "Feet and inches are allowed, for example 12'-6 3/8\""
   },
