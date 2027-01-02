@@ -458,6 +458,7 @@
     "toolSets": "Conjunts d'eines",
     "stamps": "Segells",
     "layersSetDefault": "Estableix com a predeterminat",
+    "layersExportCopy": "PDF sense capes (imatges de 300 ppp)…",
     "layersSetDefaultTitle": "Desa la visibilitat actual de les capes com a estat predeterminat del document. S'escriu al fitxer la propera vegada que deseu.",
     "layersDefaultPending": "Serà el predeterminat en desar",
     "layerLocked": "Capa bloquejada: no es pot activar ni desactivar",

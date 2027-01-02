@@ -1,4 +1,6 @@
 import { For, Show } from 'solid-js';
+import { isTauri, isMobile } from '../../../../core/platform.js';
+import { getActiveDocument } from '../../../../core/state.js';
 import { activeTab } from '../../../stores/leftPanelStore.js';
 import {
   items, countText, emptyMessage, canSetDefault, defaultPending,
@@ -17,6 +19,12 @@ export default function LayersPanel() {
 
   const alsStandaard = () => {
     import('../../../../ui/panels/layers.js').then((m) => m.setLayerStateAsDefault());
+  };
+
+  const exportCopy = async () => {
+    const doc = getActiveDocument();
+    const { exportAsRasterPdf } = await import('../../../../pdf/exporter.js');
+    await exportAsRasterPdf({ doc, layerlessCopy: true });
   };
 
   const titel = (layer) => {
@@ -41,6 +49,16 @@ export default function LayersPanel() {
           >
             {t('leftPanel.layersSetDefault')}
           </button>
+          <Show when={isTauri() && !isMobile()}>
+            <button
+              id="layers-export-copy"
+              class="layers-toolbar-btn"
+              title={t('dialogs:exportLoss.textAsImage')}
+              onClick={exportCopy}
+            >
+              {t('leftPanel.layersExportCopy')}
+            </button>
+          </Show>
           <Show when={defaultPending()}>
             <span class="layers-toolbar-note">{t('leftPanel.layersDefaultPending')}</span>
           </Show>

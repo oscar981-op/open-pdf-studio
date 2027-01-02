@@ -452,6 +452,7 @@
     "toolSets": "Työkalusarjat",
     "stamps": "Leimasimet",
     "layersSetDefault": "Aseta oletukseksi",
+    "layersExportCopy": "PDF ilman tasoja (300 dpi:n kuvat)…",
     "layersSetDefaultTitle": "Tallenna tasojen nykyinen näkyvyys asiakirjan oletustilaksi. Se kirjoitetaan tiedostoon seuraavan tallennuksen yhteydessä.",
     "layersDefaultPending": "Tulee oletukseksi tallennettaessa",
     "layerLocked": "Lukittu taso: ei voi kytkeä päälle tai pois",

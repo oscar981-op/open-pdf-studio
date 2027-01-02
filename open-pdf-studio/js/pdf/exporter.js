@@ -2,11 +2,13 @@ import { isAnnotationHiddenInOutput } from '../annotations/view-filters.js';
 import { bereidKnipselsVoorUitvoer, KNIPSEL_UITVOER_FOUT } from '../annotations/vector-snippet-preview.js';
 import { state, getActiveDocument, getAnnotationBounds } from '../core/state.js';
 import { showLoading, hideLoading } from '../ui/chrome/dialogs.js';
-import { isTauri, writeBinaryFileAtomic, saveFileDialog, openFolderDialog } from '../core/platform.js';
+import { isTauri, writeBinaryFileAtomic, writeBinaryFileNew, fileExists, saveFileDialog, openFolderDialog } from '../core/platform.js';
 import { renderAnnotationsForPage, drawAnnotation } from '../annotations/rendering.js';
 import { laadTemplateDataVoor } from '../symbols/registry.js';
 import { showMessage } from '../bridge.js';
 import i18next from '../i18n/config.js';
+import { samePath } from './batch-ocr-plan.js';
+import { eigenLaagConfig, pdfjsLaagOpties } from './lagen-schakelen.js';
 import { joinExportPath } from './export-path.js';
 import { canvasToTiffBytes } from './tiff.js';
 import { imageWithDpi } from './image-dpi.js';
@@ -94,7 +96,6 @@ export async function renderPageOffscreen(pageNum, exportScale, { deel = null, m
 
   // Render PDF page
   // Geschakelde lagen (#377): afdrukken en exporteren tonen wat in beeld is.
-  const { pdfjsLaagOpties, eigenLaagConfig } = await import('./lagen-schakelen.js');
   // Formuliervelden met hun ingevulde waarden (print-formulieren.js): op het
   // scherm staan ze in een eigen laag, zonder deze opties is de uitvoer blanco.
   // Een pagina met velden rendert als afdruk; de lagenstand zit dan in de
@@ -375,24 +376,40 @@ export async function exportAsImages({ format = 'png', quality = 0.92, dpi = 150
  * @param {boolean} [options.openInTab=true] - resultaat openen in een tabblad
  * @param {'pdfium'|'pdfjs'} [options.motor] - één motor voor alle pagina's
  *   (metingen/tests); zonder: per pagina gekozen
+ * @param {boolean} [options.layerlessCopy] - alle pagina's met de huidige laagstand, alleen naar een nieuw bestand
  * @param {object} [options.meting] - wordt gevuld met tijden per pagina
  */
 export async function exportAsRasterPdf({
   dpi = 300, pages, doc = getActiveDocument(),
-  outputPath = null, openInTab = true, motor = null, meting = null,
+  outputPath = null, openInTab = true, motor = null, meting = null, layerlessCopy = false,
 }) {
   const pdf = doc?.pdfDoc, path = doc?.filePath;
   if (!pdf || !isTauri()) return;
+  if (getActiveDocument() !== doc) { showMessage(exportChanged().message); return false; }
+  if (layerlessCopy) {
+    // Only PDF.js receives the live visibility settings. Build a fresh PDF
+    // from pixels so even nested or unreferenced layer objects stay behind.
+    motor = 'pdfjs';
+    dpi = 300;
+    pages = Array.from({ length: pdf.numPages }, (_, i) => i + 1);
+    if (doc._annotationPagesReady && pages.some(n => !doc._annotationPagesReady.has(n))) {
+      showMessage(i18next.t('ribbon:flattenAll.notLoaded'));
+      return false;
+    }
+  }
+  const layerHash = () => layerlessCopy && eigenLaagConfig(doc)?.getHash();
+  const originalLayers = layerHash();
   const ensureCurrent = () => {
-    if (getActiveDocument() !== doc || doc.pdfDoc !== pdf || doc.filePath !== path) throw exportChanged();
+    if (getActiveDocument() !== doc || doc.pdfDoc !== pdf || doc.filePath !== path
+      || layerHash() !== originalLayers) throw exportChanged();
   };
 
-  if (getActiveDocument() !== doc) { showMessage(exportChanged().message); return false; }
   if (!outputPath) {
     // Tekst, vectoren, markeringen en bladwijzers worden beeld of gaan weg (#629).
     if (!(await bevestigExportVerlies('raster', doc)).ok) return;
     const baseName = getPdfBaseName(doc);
-    outputPath = await saveFileDialog(`${baseName}_raster.pdf`, [
+    const suffix = layerlessCopy ? 'no-layers' : 'raster';
+    outputPath = await saveFileDialog(`${baseName}_${suffix}.pdf`, [
       { name: 'PDF Files', extensions: ['pdf'] }
     ]);
     if (!outputPath) return;
@@ -413,6 +430,9 @@ export async function exportAsRasterPdf({
   let encoder = null;
   try {
     ensureCurrent();
+    if (layerlessCopy && (state.documents.some(other =>
+      [other.filePath, other.originalFilePath, other.saveTargetPath].some(p => p && samePath(p, outputPath)))
+      || await fileExists(outputPath))) throw new Error('CHOOSE_NEW_FILE');
     const exportScale = dpi / 72;
     const newPdf = await PDFDocument.create();
     const poolKlaar = motor ? motor === 'pdfium' : await pdfiumRasterBeschikbaar(doc);
@@ -494,7 +514,9 @@ export async function exportAsRasterPdf({
     const tSave = nu();
     const pdfBytes = await newPdf.save();
     ensureCurrent();
-    await writeBinaryFileAtomic(outputPath, pdfBytes);
+    if (annuleer.signal.aborted) return null;
+    if (layerlessCopy) await writeBinaryFileNew(outputPath, pdfBytes);
+    else await writeBinaryFileAtomic(outputPath, pdfBytes);
     const tEind = nu();
     if (meting) {
       meting.motor = motor || (poolKlaar ? 'auto' : 'pdfjs');
@@ -524,7 +546,8 @@ export async function exportAsRasterPdf({
     }
   } catch (error) {
     console.error('[export raster PDF]', error);
-    showMessage(error?.message || String(error));
+    showMessage(error?.message === 'CHOOSE_NEW_FILE'
+      ? i18next.t('dialogs:portfolio.errors.CHOOSE_NEW_FILE') : error?.message || String(error));
     return false;
   } finally {
     encoder?.sluit();

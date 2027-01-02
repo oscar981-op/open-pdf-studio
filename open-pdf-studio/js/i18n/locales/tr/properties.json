@@ -452,6 +452,7 @@
     "toolSets": "Araç setleri",
     "stamps": "Damgalar",
     "layersSetDefault": "Varsayılan yap",
+    "layersExportCopy": "Katmansız PDF (300 dpi görüntüler)…",
     "layersSetDefaultTitle": "Katmanların geçerli görünürlüğünü belgenin varsayılan durumu olarak sakla. Bir sonraki kaydetmede dosyaya yazılır.",
     "layersDefaultPending": "Kaydedince varsayılan olacak",
     "layerLocked": "Kilitli katman: açılamaz veya kapatılamaz",

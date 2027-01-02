@@ -452,6 +452,7 @@
     "toolSets": "Zestawy narzędzi",
     "stamps": "Pieczątki",
     "layersSetDefault": "Ustaw jako domyślne",
+    "layersExportCopy": "PDF bez warstw (obrazy 300 dpi)…",
     "layersSetDefaultTitle": "Zapisz bieżącą widoczność warstw jako domyślny stan dokumentu. Zostanie zapisana w pliku przy następnym zapisie.",
     "layersDefaultPending": "Stanie się domyślne po zapisaniu",
     "layerLocked": "Warstwa zablokowana: nie można jej włączyć ani wyłączyć",

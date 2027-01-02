@@ -452,6 +452,7 @@
     "toolSets": "Værktøjssæt",
     "stamps": "Stempler",
     "layersSetDefault": "Angiv som standard",
+    "layersExportCopy": "PDF uden lag (billeder på 300 dpi)…",
     "layersSetDefaultTitle": "Gem lagenes aktuelle synlighed som dokumentets standardtilstand. Den skrives til filen, næste gang du gemmer.",
     "layersDefaultPending": "Bliver standard ved næste gem",
     "layerLocked": "Låst lag: kan ikke slås til eller fra",

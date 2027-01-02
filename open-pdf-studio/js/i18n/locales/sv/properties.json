@@ -452,6 +452,7 @@
     "toolSets": "Verktygsuppsättningar",
     "stamps": "Stämplar",
     "layersSetDefault": "Ange som standard",
+    "layersExportCopy": "PDF utan lager (bilder i 300 dpi)…",
     "layersSetDefaultTitle": "Spara lagrens aktuella synlighet som dokumentets standardläge. Det skrivs till filen nästa gång du sparar.",
     "layersDefaultPending": "Blir standard när du sparar",
     "layerLocked": "Låst lager: kan inte slås på eller av",

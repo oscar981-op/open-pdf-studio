@@ -452,6 +452,7 @@
     "toolSets": "Conjuntos de ferramentas",
     "stamps": "Carimbos",
     "layersSetDefault": "Definir como padrão",
+    "layersExportCopy": "PDF sem camadas (imagens a 300 dpi)…",
     "layersSetDefaultTitle": "Guardar a visibilidade atual das camadas como estado padrão do documento. É gravada no arquivo na próxima vez que salvar.",
     "layersDefaultPending": "Será o padrão ao salvar",
     "layerLocked": "Camada bloqueada: não pode ser ativada nem desativada",

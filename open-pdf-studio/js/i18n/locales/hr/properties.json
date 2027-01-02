@@ -452,6 +452,7 @@
     "toolSets": "Skupovi alata",
     "stamps": "Pečati",
     "layersSetDefault": "Postavi kao zadano",
+    "layersExportCopy": "PDF bez slojeva (slike od 300 dpi)…",
     "layersSetDefaultTitle": "Spremi trenutačnu vidljivost slojeva kao zadano stanje dokumenta. Zapisuje se u datoteku pri sljedećem spremanju.",
     "layersDefaultPending": "Postaje zadano pri spremanju",
     "layerLocked": "Zaključani sloj: ne može se uključiti ni isključiti",

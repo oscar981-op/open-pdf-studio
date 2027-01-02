@@ -465,6 +465,7 @@
     "toolSets": "Jeux d'outils",
     "stamps": "Tampons",
     "layersSetDefault": "Définir par défaut",
+    "layersExportCopy": "PDF sans calques (images à 300 ppp)…",
     "layersSetDefaultTitle": "Enregistrer la visibilité actuelle des calques comme état par défaut du document. Elle est écrite dans le fichier au prochain enregistrement.",
     "layersDefaultPending": "Deviendra l'état par défaut à l'enregistrement",
     "layerLocked": "Calque verrouillé : impossible de l'afficher ou de le masquer",

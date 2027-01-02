@@ -452,6 +452,7 @@
     "toolSets": "Sady nástrojov",
     "stamps": "Pečiatky",
     "layersSetDefault": "Nastaviť ako predvolené",
+    "layersExportCopy": "PDF bez vrstiev (obrázky 300 dpi)…",
     "layersSetDefaultTitle": "Uložiť aktuálnu viditeľnosť vrstiev ako predvolený stav dokumentu. Zapíše sa do súboru pri ďalšom uložení.",
     "layersDefaultPending": "Pri uložení sa stane predvoleným",
     "layerLocked": "Zamknutá vrstva: nedá sa zapnúť ani vypnúť",

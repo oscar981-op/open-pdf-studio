@@ -452,6 +452,7 @@
     "toolSets": "도구 세트",
     "stamps": "스탬프",
     "layersSetDefault": "기본값으로 설정",
+    "layersExportCopy": "레이어 없는 PDF(300dpi 이미지)…",
     "layersSetDefaultTitle": "현재 레이어 표시 상태를 문서의 기본 상태로 저장합니다. 다음에 저장할 때 파일에 기록됩니다.",
     "layersDefaultPending": "저장 시 기본값이 됩니다",
     "layerLocked": "잠긴 레이어: 켜거나 끌 수 없습니다",

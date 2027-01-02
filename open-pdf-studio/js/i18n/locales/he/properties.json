@@ -452,6 +452,7 @@
     "toolSets": "ערכות כלים",
     "stamps": "חותמות",
     "layersSetDefault": "הגדר כברירת מחדל",
+    "layersExportCopy": "PDF ללא שכבות (תמונות ב־300 dpi)…",
     "layersSetDefaultTitle": "שמירת הנראות הנוכחית של השכבות כמצב ברירת המחדל של המסמך. היא נכתבת לקובץ בשמירה הבאה.",
     "layersDefaultPending": "תהפוך לברירת מחדל בשמירה",
     "layerLocked": "שכבה נעולה: לא ניתן להפעיל או לכבות אותה",

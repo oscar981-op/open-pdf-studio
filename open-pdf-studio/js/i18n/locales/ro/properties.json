@@ -452,6 +452,7 @@
     "toolSets": "Seturi de unelte",
     "stamps": "Ștampile",
     "layersSetDefault": "Setează ca implicit",
+    "layersExportCopy": "PDF fără straturi (imagini la 300 dpi)…",
     "layersSetDefaultTitle": "Păstrează vizibilitatea actuală a straturilor ca stare implicită a documentului. Este scrisă în fișier la următoarea salvare.",
     "layersDefaultPending": "Devine implicit la salvare",
     "layerLocked": "Strat blocat: nu poate fi activat sau dezactivat",

@@ -452,6 +452,7 @@
     "toolSets": "Eszközkészletek",
     "stamps": "Bélyegzők",
     "layersSetDefault": "Beállítás alapértelmezettként",
+    "layersExportCopy": "Rétegek nélküli PDF (300 dpi-s képek)…",
     "layersSetDefaultTitle": "A rétegek jelenlegi láthatóságának mentése a dokumentum alapértelmezett állapotaként. A következő mentéskor kerül a fájlba.",
     "layersDefaultPending": "Mentéskor ez lesz az alapértelmezett",
     "layerLocked": "Zárolt réteg: nem kapcsolható be vagy ki",

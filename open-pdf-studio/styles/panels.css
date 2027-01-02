@@ -1095,6 +1095,7 @@
 /* Werkbalk van het paneel Lagen: "Als standaard instellen" (#377). */
 .layers-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 4px 8px;
@@ -1104,6 +1105,8 @@
 }
 
 .layers-toolbar-btn {
+  max-width: 100%;
+  white-space: normal;
   font-size: 11px;
   padding: 2px 8px;
   background: var(--theme-panel-bg);

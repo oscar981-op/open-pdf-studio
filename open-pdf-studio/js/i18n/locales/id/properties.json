@@ -452,6 +452,7 @@
     "toolSets": "Set Alat",
     "stamps": "Stempel",
     "layersSetDefault": "Jadikan bawaan",
+    "layersExportCopy": "PDF tanpa lapisan (gambar 300 dpi)…",
     "layersSetDefaultTitle": "Simpan visibilitas lapisan saat ini sebagai keadaan bawaan dokumen. Ditulis ke berkas saat Anda menyimpan berikutnya.",
     "layersDefaultPending": "Menjadi bawaan saat disimpan",
     "layerLocked": "Lapisan terkunci: tidak dapat dinyalakan atau dimatikan",
